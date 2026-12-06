@@ -1,0 +1,31 @@
+{
+  "name": "@okeanperps/deployments",
+  "version": "0.1.0",
+  "description": "Okean Perps contract addresses and ABIs for each network.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/okeanperps/okean-perps-deployments.git"
+  },
+  "homepage": "https://www.okeanperps.com",
+  "keywords": ["okean-perps", "perpetuals", "abi", "deployments"],
+  "type": "module",
+  "files": [
+    "4663/",
+    "99901/",
+    "source.json"
+  ],
+  "exports": {
+    "./package.json": "./package.json",
+    "./source.json": "./source.json",
+    "./*/addresses.json": "./*/addresses.json",
+    "./*/abis/*.json": "./*/abis/*.json"
+  },
+  "scripts": {
+    "generate": "node scripts/generate.mjs",
+    "check": "node scripts/generate.mjs --check"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

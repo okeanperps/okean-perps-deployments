@@ -1,0 +1,40 @@
+name: Generated files
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Match okean-perps
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read the source commit
+        id: source
+        run: echo "commit=$(jq -r .commit source.json)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v4
+        with:
+          repository: okeanperps/okean-perps
+          ref: ${{ steps.source.outputs.commit }}
+          path: okean-perps
+          submodules: recursive
+
+      - uses: foundry-rs/foundry-toolchain@v1
+
+      - name: Build the contracts
+        working-directory: okean-perps/contracts
+        run: forge build src
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check every generated file
+        run: node scripts/generate.mjs --check okean-perps
