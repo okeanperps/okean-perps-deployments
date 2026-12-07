@@ -22,9 +22,11 @@ const HYPE = { name: "HYPE", symbol: "HYPE", decimals: 18 };
 const ETH = { name: "Ether", symbol: "ETH", decimals: 18 };
 
 /**
- * The live networks, in the order the app lists them. The testnet is added once it is deployed.
- * The margin token's address is read from the deploy script's constants in okean-perps, which
- * cite each chain's official token list.
+ * The live networks: the mainnets in the order the app lists them, then the testnets. On a
+ * mainnet the margin token's address is read from the deploy script's constants in okean-perps,
+ * which cite each chain's official token list. On a testnet it is the test dollar token the
+ * deployment recorded, whose faucet anyone can claim from; the testnet also records the test-token
+ * launcher, and both contracts' ABIs are published with the network's.
  */
 const NETWORKS = [
   {
@@ -45,7 +47,35 @@ const NETWORKS = [
     nativeCurrency: HYPE,
     marginToken: { symbol: "USDC", file: "contracts/script/ElysiumMainnet.sol", constant: "USDC" },
   },
+  {
+    chainId: 99801,
+    name: "Elysium Testnet",
+    testnet: true,
+    rpcUrl: "https://testnet-rpc.elysium.kinetiq.xyz",
+    explorerUrl: "https://elysium.kinetiq.xyz/testnet-explorer",
+    explorerAddressUrl: "https://elysium.kinetiq.xyz/testnet-explorer/address/",
+    nativeCurrency: HYPE,
+    marginToken: { symbol: "tUSDC", contract: "TestUSDC" },
+  },
+  {
+    chainId: 46630,
+    name: "Robinhood Chain Testnet",
+    testnet: true,
+    rpcUrl: "https://rpc.testnet.chain.robinhood.com",
+    explorerUrl: "https://explorer.testnet.chain.robinhood.com",
+    explorerAddressUrl: "https://explorer.testnet.chain.robinhood.com/address/",
+    nativeCurrency: ETH,
+    marginToken: { symbol: "tUSDG", contract: "TestUSDG" },
+  },
 ];
+
+/** The test-token launcher every testnet deployment records, as named in its deployment file. */
+const TEST_TOKEN_LAUNCHER = "TestTokenLauncher";
+
+/** The ABIs published for `network`: the shared ones, then a testnet's test contracts. */
+function abiNames(network) {
+  return network.testnet ? [...ABIS, network.marginToken.contract, TEST_TOKEN_LAUNCHER] : ABIS;
+}
 
 const ADDRESS = /^0x[0-9a-fA-F]{40}$/;
 
@@ -85,22 +115,29 @@ function addressesFor(source, network) {
   const d = readJson(file);
   if (d.chainId !== network.chainId) fail(`${file} is for chain ${d.chainId}`);
   if (!Number.isSafeInteger(d.deployBlock) || d.deployBlock < 0) fail(`${file} has no deploy block`);
+  const token = network.marginToken;
+  const contracts = {
+    MarketFactory: address(d.contracts?.MarketFactory, "contracts.MarketFactory"),
+    MarketDeployer: address(d.contracts?.MarketDeployer, "contracts.MarketDeployer"),
+  };
+  if (network.testnet) {
+    contracts[token.contract] = address(d.contracts?.[token.contract], `contracts.${token.contract}`);
+    contracts[TEST_TOKEN_LAUNCHER] = address(d.contracts?.[TEST_TOKEN_LAUNCHER], `contracts.${TEST_TOKEN_LAUNCHER}`);
+  }
   return {
     chainId: network.chainId,
     name: network.name,
+    ...(network.testnet ? { testnet: true } : {}),
     rpcUrl: network.rpcUrl,
     explorerUrl: network.explorerUrl,
     nativeCurrency: network.nativeCurrency,
     deployBlock: d.deployBlock,
     marginToken: {
-      symbol: network.marginToken.symbol,
+      symbol: token.symbol,
       decimals: MARGIN_DECIMALS,
-      address: address(solidityConstant(source, network.marginToken.file, network.marginToken.constant), "marginToken"),
+      address: network.testnet ? contracts[token.contract] : address(solidityConstant(source, token.file, token.constant), "marginToken"),
     },
-    contracts: {
-      MarketFactory: address(d.contracts?.MarketFactory, "contracts.MarketFactory"),
-      MarketDeployer: address(d.contracts?.MarketDeployer, "contracts.MarketDeployer"),
-    },
+    contracts,
     external: {
       UniswapV3Factory: address(d.external?.UniswapV3Factory, "external.UniswapV3Factory"),
     },
@@ -128,9 +165,10 @@ function readme(networks) {
       `| RPC | ${network.rpcUrl} |`,
       `| Explorer | ${network.explorerUrl} |`,
       `| Gas token | ${network.nativeCurrency.symbol} |`,
-      `| Margin token | ${a.marginToken.symbol} ${link(network, a.marginToken.address)} |`,
+      `| Margin token | ${a.marginToken.symbol} ${link(network, a.marginToken.address)}${network.testnet ? ", with a faucet" : ""} |`,
       `| MarketFactory | ${link(network, a.contracts.MarketFactory)} |`,
       `| MarketDeployer | ${link(network, a.contracts.MarketDeployer)} |`,
+      ...(network.testnet ? [`| ${TEST_TOKEN_LAUNCHER} | ${link(network, a.contracts[TEST_TOKEN_LAUNCHER])} |`] : []),
       `| Uniswap v3 factory | ${link(network, a.external.UniswapV3Factory)} |`,
       `| Deploy block | ${a.deployBlock} |`,
       "",
@@ -159,8 +197,13 @@ ${sections.join("\n\n")}
     MarketFactory.json
     PerpMarket.json
     PoolTwapAdapter.json
+    TestUSDC.json or TestUSDG.json, and TestTokenLauncher.json   testnets only
 source.json        the okean-perps commit these files come from
 \`\`\`
+
+Robinhood Chain (4663) and Elysium (99901) are the mainnets. Elysium Testnet (99801) and
+Robinhood Chain Testnet (46630) are for trying Okean Perps with test tokens; their
+\`addresses.json\` has \`"testnet": true\`.
 
 - \`MarketFactory\` launches markets and lists them: \`marketCount()\` and \`marketAt(index)\`.
   Indexers start reading its events at \`deployBlock\`.
@@ -169,6 +212,9 @@ source.json        the okean-perps commit these files come from
   addresses are read from the chain, not listed here.
 - The margin token is the dollar stablecoin the factory returns from \`usdc()\`, with 6 decimals.
 - \`MarketDeployer\` is only called by the factory.
+- On a testnet the margin token is a test dollar token with 6 decimals: anyone can call
+  \`claim()\` once a day for 25,000 of it, and \`nextClaimAt(account)\` says when the next claim is
+  allowed (0 = now). \`TestTokenLauncher\` creates a test token with a pool to launch a market on.
 
 ## Use
 
@@ -219,12 +265,13 @@ const dirty = git(source, "status", "--porcelain", "--", "deployments", "contrac
 if (dirty) fail("The okean-perps checkout has uncommitted changes in deployments/ or contracts/.");
 
 const networks = NETWORKS.map((network) => ({ network, addresses: addressesFor(source, network) }));
-const abis = Object.fromEntries(ABIS.map((name) => [name, json(abiFor(source, name))]));
+const abiNamesUsed = [...new Set(NETWORKS.flatMap(abiNames))];
+const abis = Object.fromEntries(abiNamesUsed.map((name) => [name, json(abiFor(source, name))]));
 
 const expected = new Map();
 for (const { network, addresses } of networks) {
   expected.set(`${network.chainId}/addresses.json`, json(addresses));
-  for (const name of ABIS) expected.set(`${network.chainId}/abis/${name}.json`, abis[name]);
+  for (const name of abiNames(network)) expected.set(`${network.chainId}/abis/${name}.json`, abis[name]);
 }
 expected.set("source.json", json({ repository: SOURCE_REPOSITORY, commit: git(source, "rev-parse", "HEAD") }));
 expected.set("README.md", readme(networks));

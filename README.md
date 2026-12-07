@@ -41,6 +41,40 @@ Files: [`4663/addresses.json`](4663/addresses.json), [`4663/abis/`](4663/abis).
 
 Files: [`99901/addresses.json`](99901/addresses.json), [`99901/abis/`](99901/abis).
 
+### Elysium Testnet
+
+| | |
+| --- | --- |
+| Chain ID | 99801 |
+| RPC | https://testnet-rpc.elysium.kinetiq.xyz |
+| Explorer | https://elysium.kinetiq.xyz/testnet-explorer |
+| Gas token | HYPE |
+| Margin token | tUSDC [`0x30a07e65cebCF7aFCc9aFEB0Bdb20d89682aD7D7`](https://elysium.kinetiq.xyz/testnet-explorer/address/0x30a07e65cebCF7aFCc9aFEB0Bdb20d89682aD7D7), with a faucet |
+| MarketFactory | [`0xB9CEd4096Ff7a6703A49CF5e6Df1CF7dCb40D443`](https://elysium.kinetiq.xyz/testnet-explorer/address/0xB9CEd4096Ff7a6703A49CF5e6Df1CF7dCb40D443) |
+| MarketDeployer | [`0xCb223d87109A9C91Ec148604071C1A6E67770690`](https://elysium.kinetiq.xyz/testnet-explorer/address/0xCb223d87109A9C91Ec148604071C1A6E67770690) |
+| TestTokenLauncher | [`0x265533EcEC98c65a9eCE920F3Eb8297B0a2d321C`](https://elysium.kinetiq.xyz/testnet-explorer/address/0x265533EcEC98c65a9eCE920F3Eb8297B0a2d321C) |
+| Uniswap v3 factory | [`0x99b44c12bDB596043c92d656022c36536D9bF085`](https://elysium.kinetiq.xyz/testnet-explorer/address/0x99b44c12bDB596043c92d656022c36536D9bF085) |
+| Deploy block | 34769282 |
+
+Files: [`99801/addresses.json`](99801/addresses.json), [`99801/abis/`](99801/abis).
+
+### Robinhood Chain Testnet
+
+| | |
+| --- | --- |
+| Chain ID | 46630 |
+| RPC | https://rpc.testnet.chain.robinhood.com |
+| Explorer | https://explorer.testnet.chain.robinhood.com |
+| Gas token | ETH |
+| Margin token | tUSDG [`0x30a07e65cebCF7aFCc9aFEB0Bdb20d89682aD7D7`](https://explorer.testnet.chain.robinhood.com/address/0x30a07e65cebCF7aFCc9aFEB0Bdb20d89682aD7D7), with a faucet |
+| MarketFactory | [`0xB9CEd4096Ff7a6703A49CF5e6Df1CF7dCb40D443`](https://explorer.testnet.chain.robinhood.com/address/0xB9CEd4096Ff7a6703A49CF5e6Df1CF7dCb40D443) |
+| MarketDeployer | [`0xCb223d87109A9C91Ec148604071C1A6E67770690`](https://explorer.testnet.chain.robinhood.com/address/0xCb223d87109A9C91Ec148604071C1A6E67770690) |
+| TestTokenLauncher | [`0x265533EcEC98c65a9eCE920F3Eb8297B0a2d321C`](https://explorer.testnet.chain.robinhood.com/address/0x265533EcEC98c65a9eCE920F3Eb8297B0a2d321C) |
+| Uniswap v3 factory | [`0x99b44c12bDB596043c92d656022c36536D9bF085`](https://explorer.testnet.chain.robinhood.com/address/0x99b44c12bDB596043c92d656022c36536D9bF085) |
+| Deploy block | 162229704 |
+
+Files: [`46630/addresses.json`](46630/addresses.json), [`46630/abis/`](46630/abis).
+
 ## Layout
 
 ```
@@ -50,8 +84,13 @@ Files: [`99901/addresses.json`](99901/addresses.json), [`99901/abis/`](99901/abi
     MarketFactory.json
     PerpMarket.json
     PoolTwapAdapter.json
+    TestUSDC.json or TestUSDG.json, and TestTokenLauncher.json   testnets only
 source.json        the okean-perps commit these files come from
 ```
+
+Robinhood Chain (4663) and Elysium (99901) are the mainnets. Elysium Testnet (99801) and
+Robinhood Chain Testnet (46630) are for trying Okean Perps with test tokens; their
+`addresses.json` has `"testnet": true`.
 
 - `MarketFactory` launches markets and lists them: `marketCount()` and `marketAt(index)`.
   Indexers start reading its events at `deployBlock`.
@@ -60,6 +99,9 @@ source.json        the okean-perps commit these files come from
   addresses are read from the chain, not listed here.
 - The margin token is the dollar stablecoin the factory returns from `usdc()`, with 6 decimals.
 - `MarketDeployer` is only called by the factory.
+- On a testnet the margin token is a test dollar token with 6 decimals: anyone can call
+  `claim()` once a day for 25,000 of it, and `nextClaimAt(account)` says when the next claim is
+  allowed (0 = now). `TestTokenLauncher` creates a test token with a pool to launch a market on.
 
 ## Use
 
