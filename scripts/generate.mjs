@@ -26,7 +26,9 @@ const ETH = { name: "Ether", symbol: "ETH", decimals: 18 };
  * mainnet the margin token's address is read from the deploy script's constants in okean-perps,
  * which cite each chain's official token list. On a testnet it is the test dollar token the
  * deployment recorded, whose faucet anyone can claim from; the testnet also records the test-token
- * launcher, and both contracts' ABIs are published with the network's.
+ * launcher, and both contracts' ABIs are published with the network's. A network with
+ * `quantumAccounts` also records its quantum account factory, published with the factory's and
+ * the account's ABIs.
  */
 const NETWORKS = [
   {
@@ -56,6 +58,7 @@ const NETWORKS = [
     explorerAddressUrl: "https://elysium.kinetiq.xyz/testnet-explorer/address/",
     nativeCurrency: HYPE,
     marginToken: { symbol: "tUSDC", contract: "TestUSDC" },
+    quantumAccounts: true,
   },
   {
     chainId: 46630,
@@ -66,15 +69,27 @@ const NETWORKS = [
     explorerAddressUrl: "https://explorer.testnet.chain.robinhood.com/address/",
     nativeCurrency: ETH,
     marginToken: { symbol: "tUSDG", contract: "TestUSDG" },
+    quantumAccounts: true,
   },
 ];
 
 /** The test-token launcher every testnet deployment records, as named in its deployment file. */
 const TEST_TOKEN_LAUNCHER = "TestTokenLauncher";
 
-/** The ABIs published for `network`: the shared ones, then a testnet's test contracts. */
+/** The quantum account factory, as named in the deployment file, and the ABIs published with it. */
+const QUANTUM_FACTORY = "QuantumAccountFactory";
+const QUANTUM_ABIS = [QUANTUM_FACTORY, "QuantumAccount"];
+
+/**
+ * The ABIs published for `network`: the shared ones, then a testnet's test contracts, then the
+ * quantum account contracts where the network has them.
+ */
 function abiNames(network) {
-  return network.testnet ? [...ABIS, network.marginToken.contract, TEST_TOKEN_LAUNCHER] : ABIS;
+  return [
+    ...ABIS,
+    ...(network.testnet ? [network.marginToken.contract, TEST_TOKEN_LAUNCHER] : []),
+    ...(network.quantumAccounts ? QUANTUM_ABIS : []),
+  ];
 }
 
 const ADDRESS = /^0x[0-9a-fA-F]{40}$/;
@@ -124,6 +139,9 @@ function addressesFor(source, network) {
     contracts[token.contract] = address(d.contracts?.[token.contract], `contracts.${token.contract}`);
     contracts[TEST_TOKEN_LAUNCHER] = address(d.contracts?.[TEST_TOKEN_LAUNCHER], `contracts.${TEST_TOKEN_LAUNCHER}`);
   }
+  if (network.quantumAccounts) {
+    contracts[QUANTUM_FACTORY] = address(d.contracts?.[QUANTUM_FACTORY], `contracts.${QUANTUM_FACTORY}`);
+  }
   return {
     chainId: network.chainId,
     name: network.name,
@@ -169,6 +187,7 @@ function readme(networks) {
       `| MarketFactory | ${link(network, a.contracts.MarketFactory)} |`,
       `| MarketDeployer | ${link(network, a.contracts.MarketDeployer)} |`,
       ...(network.testnet ? [`| ${TEST_TOKEN_LAUNCHER} | ${link(network, a.contracts[TEST_TOKEN_LAUNCHER])} |`] : []),
+      ...(network.quantumAccounts ? [`| ${QUANTUM_FACTORY} | ${link(network, a.contracts[QUANTUM_FACTORY])} |`] : []),
       `| Uniswap v3 factory | ${link(network, a.external.UniswapV3Factory)} |`,
       `| Deploy block | ${a.deployBlock} |`,
       "",
@@ -198,6 +217,7 @@ ${sections.join("\n\n")}
     PerpMarket.json
     PoolTwapAdapter.json
     TestUSDC.json or TestUSDG.json, and TestTokenLauncher.json   testnets only
+    QuantumAccountFactory.json and QuantumAccount.json           testnets only
 source.json        the okean-perps commit these files come from
 \`\`\`
 
@@ -215,6 +235,12 @@ Robinhood Chain Testnet (46630) are for trying Okean Perps with test tokens; the
 - On a testnet the margin token is a test dollar token with 6 decimals: anyone can call
   \`claim()\` once a day for 25,000 of it, and \`nextClaimAt(account)\` says when the next claim is
   allowed (0 = now). \`TestTokenLauncher\` creates a test token with a pool to launch a market on.
+- On the testnets, \`QuantumAccountFactory\` creates quantum accounts: wallets that trade on
+  Okean Perps, where moving funds anywhere but into Okean markets takes a hash-based signature.
+  \`createAccount(everydayKey, pubSeed, root, dailyCap)\` makes one account per key tree, at the
+  address \`predictAddress(pubSeed, root)\` gives, and emits \`AccountCreated\`. Each account is a
+  \`QuantumAccount\`; \`QuantumAccount.json\` is its ABI, and the factory's \`implementation()\` is
+  the contract every account runs.
 
 ## Use
 
