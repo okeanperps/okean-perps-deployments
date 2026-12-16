@@ -54,6 +54,7 @@ Files: [`99901/addresses.json`](99901/addresses.json), [`99901/abis/`](99901/abi
 | MarketDeployer | [`0xCb223d87109A9C91Ec148604071C1A6E67770690`](https://elysium.kinetiq.xyz/testnet-explorer/address/0xCb223d87109A9C91Ec148604071C1A6E67770690) |
 | TestTokenLauncher | [`0x265533EcEC98c65a9eCE920F3Eb8297B0a2d321C`](https://elysium.kinetiq.xyz/testnet-explorer/address/0x265533EcEC98c65a9eCE920F3Eb8297B0a2d321C) |
 | QuantumAccountFactory | [`0x225d3f8670D52F201388929b318A924f5096C8D3`](https://elysium.kinetiq.xyz/testnet-explorer/address/0x225d3f8670D52F201388929b318A924f5096C8D3) |
+| RuneLauncher | [`0xFd008579515548B1860D6aB1C6806D9E4b7c86E3`](https://elysium.kinetiq.xyz/testnet-explorer/address/0xFd008579515548B1860D6aB1C6806D9E4b7c86E3) |
 | Uniswap v3 factory | [`0x99b44c12bDB596043c92d656022c36536D9bF085`](https://elysium.kinetiq.xyz/testnet-explorer/address/0x99b44c12bDB596043c92d656022c36536D9bF085) |
 | Deploy block | 34769282 |
 
@@ -72,6 +73,7 @@ Files: [`99801/addresses.json`](99801/addresses.json), [`99801/abis/`](99801/abi
 | MarketDeployer | [`0xCb223d87109A9C91Ec148604071C1A6E67770690`](https://explorer.testnet.chain.robinhood.com/address/0xCb223d87109A9C91Ec148604071C1A6E67770690) |
 | TestTokenLauncher | [`0x265533EcEC98c65a9eCE920F3Eb8297B0a2d321C`](https://explorer.testnet.chain.robinhood.com/address/0x265533EcEC98c65a9eCE920F3Eb8297B0a2d321C) |
 | QuantumAccountFactory | [`0x225d3f8670D52F201388929b318A924f5096C8D3`](https://explorer.testnet.chain.robinhood.com/address/0x225d3f8670D52F201388929b318A924f5096C8D3) |
+| RuneLauncher | [`0xc2F290f60192AE71e7c5f8B44B695eBA813bab7a`](https://explorer.testnet.chain.robinhood.com/address/0xc2F290f60192AE71e7c5f8B44B695eBA813bab7a) |
 | Uniswap v3 factory | [`0x99b44c12bDB596043c92d656022c36536D9bF085`](https://explorer.testnet.chain.robinhood.com/address/0x99b44c12bDB596043c92d656022c36536D9bF085) |
 | Deploy block | 162229704 |
 
@@ -88,6 +90,7 @@ Files: [`46630/addresses.json`](46630/addresses.json), [`46630/abis/`](46630/abi
     PoolTwapAdapter.json
     TestUSDC.json or TestUSDG.json, and TestTokenLauncher.json   testnets only
     QuantumAccountFactory.json and QuantumAccount.json           testnets only
+    RuneLauncher.json                                            testnets only
 source.json        the okean-perps commit these files come from
 ```
 
@@ -111,6 +114,13 @@ Robinhood Chain Testnet (46630) are for trying Okean Perps with test tokens; the
   address `predictAddress(pubSeed, root)` gives, and emits `AccountCreated`. Each account is a
   `QuantumAccount`; `QuantumAccount.json` is its ABI, and the factory's `implementation()` is
   the contract every account runs.
+- On the testnets, `RuneLauncher` runs runes-style launches that end in a perp market:
+  anyone calls `etch(name, symbol, terms)` to create a rune with fixed mint terms, and anyone
+  calls `mint(runeId, count)` at the mint price, in the margin token. A rune that mints out is
+  sealed with `seal(runeId)`, which opens its Uniswap v3 pool, and once the market factory's
+  watch period is over `openMarket(runeId)` opens its Guarded perp market; `status(runeId)`
+  says which stage it is at. A rune whose mint window ends first can be refunded with
+  `refund(runeId)`. Runes are numbered from 1 to `runeCount()`.
 
 ## Use
 

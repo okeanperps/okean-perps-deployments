@@ -28,7 +28,7 @@ const ETH = { name: "Ether", symbol: "ETH", decimals: 18 };
  * deployment recorded, whose faucet anyone can claim from; the testnet also records the test-token
  * launcher, and both contracts' ABIs are published with the network's. A network with
  * `quantumAccounts` also records its quantum account factory, published with the factory's and
- * the account's ABIs.
+ * the account's ABIs; one with `runes` records its rune launcher, published with its ABI.
  */
 const NETWORKS = [
   {
@@ -59,6 +59,7 @@ const NETWORKS = [
     nativeCurrency: HYPE,
     marginToken: { symbol: "tUSDC", contract: "TestUSDC" },
     quantumAccounts: true,
+    runes: true,
   },
   {
     chainId: 46630,
@@ -70,6 +71,7 @@ const NETWORKS = [
     nativeCurrency: ETH,
     marginToken: { symbol: "tUSDG", contract: "TestUSDG" },
     quantumAccounts: true,
+    runes: true,
   },
 ];
 
@@ -80,15 +82,19 @@ const TEST_TOKEN_LAUNCHER = "TestTokenLauncher";
 const QUANTUM_FACTORY = "QuantumAccountFactory";
 const QUANTUM_ABIS = [QUANTUM_FACTORY, "QuantumAccount"];
 
+/** The rune launcher, as named in the deployment file and the build output. */
+const RUNE_LAUNCHER = "RuneLauncher";
+
 /**
  * The ABIs published for `network`: the shared ones, then a testnet's test contracts, then the
- * quantum account contracts where the network has them.
+ * quantum account contracts and the rune launcher where the network has them.
  */
 function abiNames(network) {
   return [
     ...ABIS,
     ...(network.testnet ? [network.marginToken.contract, TEST_TOKEN_LAUNCHER] : []),
     ...(network.quantumAccounts ? QUANTUM_ABIS : []),
+    ...(network.runes ? [RUNE_LAUNCHER] : []),
   ];
 }
 
@@ -142,6 +148,9 @@ function addressesFor(source, network) {
   if (network.quantumAccounts) {
     contracts[QUANTUM_FACTORY] = address(d.contracts?.[QUANTUM_FACTORY], `contracts.${QUANTUM_FACTORY}`);
   }
+  if (network.runes) {
+    contracts[RUNE_LAUNCHER] = address(d.contracts?.[RUNE_LAUNCHER], `contracts.${RUNE_LAUNCHER}`);
+  }
   return {
     chainId: network.chainId,
     name: network.name,
@@ -188,6 +197,7 @@ function readme(networks) {
       `| MarketDeployer | ${link(network, a.contracts.MarketDeployer)} |`,
       ...(network.testnet ? [`| ${TEST_TOKEN_LAUNCHER} | ${link(network, a.contracts[TEST_TOKEN_LAUNCHER])} |`] : []),
       ...(network.quantumAccounts ? [`| ${QUANTUM_FACTORY} | ${link(network, a.contracts[QUANTUM_FACTORY])} |`] : []),
+      ...(network.runes ? [`| ${RUNE_LAUNCHER} | ${link(network, a.contracts[RUNE_LAUNCHER])} |`] : []),
       `| Uniswap v3 factory | ${link(network, a.external.UniswapV3Factory)} |`,
       `| Deploy block | ${a.deployBlock} |`,
       "",
@@ -218,6 +228,7 @@ ${sections.join("\n\n")}
     PoolTwapAdapter.json
     TestUSDC.json or TestUSDG.json, and TestTokenLauncher.json   testnets only
     QuantumAccountFactory.json and QuantumAccount.json           testnets only
+    RuneLauncher.json                                            testnets only
 source.json        the okean-perps commit these files come from
 \`\`\`
 
@@ -241,6 +252,13 @@ Robinhood Chain Testnet (46630) are for trying Okean Perps with test tokens; the
   address \`predictAddress(pubSeed, root)\` gives, and emits \`AccountCreated\`. Each account is a
   \`QuantumAccount\`; \`QuantumAccount.json\` is its ABI, and the factory's \`implementation()\` is
   the contract every account runs.
+- On the testnets, \`RuneLauncher\` runs runes-style launches that end in a perp market:
+  anyone calls \`etch(name, symbol, terms)\` to create a rune with fixed mint terms, and anyone
+  calls \`mint(runeId, count)\` at the mint price, in the margin token. A rune that mints out is
+  sealed with \`seal(runeId)\`, which opens its Uniswap v3 pool, and once the market factory's
+  watch period is over \`openMarket(runeId)\` opens its Guarded perp market; \`status(runeId)\`
+  says which stage it is at. A rune whose mint window ends first can be refunded with
+  \`refund(runeId)\`. Runes are numbered from 1 to \`runeCount()\`.
 
 ## Use
 
